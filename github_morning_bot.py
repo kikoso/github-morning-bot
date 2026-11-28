@@ -248,19 +248,19 @@ def summarize_with_lm_studio(calendar_data, email_data, todo_data, base_url):
 
     # 3. Call LM Studio API with safety timeout
     payload = {
-        "model": "google/gemma-4-26b-a4b",
+        "model": "qwen/qwen3.5-9b",  # Gemma 4 26B (18 GB) no longer fit in RAM next to Docker and the HA VM (2026-11-28)
         "messages": [
             {"role": "system", "content": "You are a helpful assistant that summarizes a senior engineer's day (Calendar, Notes & Emails)."},
             {"role": "user", "content": prompt}
         ],
         "temperature": 0.7,
-        # Gemma 4 thinks before answering by default: ~1,400 reasoning tokens took over 6 minutes
+        # Thinking models (Qwen 3.5, Gemma 4) reason before answering by default: ~1,400 reasoning tokens took over 6 minutes
         # on the Mac mini (timeouts from 2026-11-03); without it the summary takes under a minute
         "reasoning_effort": "none"
     }
     
     try:
-        # A cold start loads the 26B model (~45 s), reads the prompt (~25 s with many emails) and
+        # A cold start loaded the 26B Gemma (~45 s; Qwen 9B takes ~10 s), reads the prompt (~25 s with many emails) and
         # writes ~250 tokens at ~6/s: about 2 minutes, so 90 s cut the summary off (2026-11-06)
         response = requests.post(f"{base_url}/chat/completions", json=payload, timeout=300)
         if response.status_code == 200:
